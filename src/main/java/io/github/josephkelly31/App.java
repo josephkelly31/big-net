@@ -99,6 +99,18 @@ public class App {
 
         // Check if directory or single file
 
+        try {
+            float sum = calcSum(p);
+            logger.info("Total: £" + String.format("%.2f", sum));
+        } catch (BigNetException e) {
+            logger.severe(e.getMessage());
+            e.printStackTrace();
+        } finally {
+            logger.fine("Processed: " + p.toString());
+        }
+    }
+
+    private static final float calcSum(Path p) throws BigNetException {
         try (BufferedReader file = Files.newBufferedReader(p)) {
 
             String header = file.readLine();
@@ -111,10 +123,8 @@ public class App {
             }
 
             if (totalIndex == -1) {
-                System.out
-                        .println("Unable to find 'Total' in provided csv file keys. Provided keys: "
-                                + Arrays.toString(headers));
-                return;
+                throw new BigNetException("Unable to find 'Total' in provided csv file keys. Provided keys: "
+                        + Arrays.toString(headers));
             }
 
             String line;
@@ -122,12 +132,11 @@ public class App {
             while ((line = file.readLine()) != null) {
                 sum += Float.parseFloat(line.split(",")[totalIndex]);
             }
-            logger.info("Total: £" + String.format("%.2f", sum));
             file.close();
+            return sum;
         } catch (Exception e) {
-            logger.severe(e.getMessage());
-        } finally {
-            logger.fine("Processed: " + p.toString());
+            throw new BigNetException("Failed to process CSV with path: " + p.toString(), e);
+
         }
     }
 
