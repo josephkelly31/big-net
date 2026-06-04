@@ -14,6 +14,7 @@ import java.util.Map;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
+import java.time.LocalDate;
 
 public class App {
 
@@ -100,13 +101,56 @@ public class App {
         // Check if directory or single file
 
         try {
+            String dateRange = dateRange(p);
             float sum = calcSum(p);
-            logger.info("Total: £" + String.format("%.2f", sum));
+            logger.info(String.format("%s £%.2f", dateRange, sum));
         } catch (BigNetException e) {
             logger.severe(e.getMessage());
             e.printStackTrace();
         } finally {
             logger.fine("Processed: " + p.toString());
+        }
+    }
+
+    private static final String dateRange(Path p) throws BigNetException {
+        try (BufferedReader file = Files.newBufferedReader(p)) {
+
+            String header = file.readLine();
+            String[] headers = header.split(",");
+            int timeIndex = -1;
+            for (int i = 0; i < headers.length; i++) {
+                if (headers[i].equals("Time")) {
+                    timeIndex = i;
+                    break;
+                }
+            }
+
+            if (timeIndex == -1) {
+                throw new BigNetException("Unable to find 'Time' in provided csv file keys. Provided keys: "
+                        + Arrays.toString(headers));
+            }
+
+            String line;
+            LocalDate maxDate = null, minDate = null;
+            while ((line = file.readLine()) != null) {
+                LocalDate tsDate = LocalDate.parse(line.split(",")[timeIndex].substring(0, 10));
+                if ((maxDate == null) || (minDate == null)) {
+                    maxDate = minDate = tsDate;
+                } else {
+                    maxDate = (tsDate.isAfter(maxDate)) ? tsDate : maxDate;
+                    minDate = (tsDate.isBefore(minDate)) ? tsDate : minDate;
+
+                }
+            }
+            file.close();
+
+            if ((minDate.getMonth() == maxDate.getMonth()) && (minDate.getYear() == maxDate.getYear())) {
+                return String.format("[%s-%s]", minDate.getMonth().toString(), String.valueOf(minDate.getYear()));
+            }
+            return String.format("[%s]->[%s]", minDate.toString(), maxDate.toString());
+        } catch (Exception e) {
+            throw new BigNetException("Failed to find date range of CSV with path: " + p.toString(), e);
+
         }
     }
 
@@ -119,6 +163,7 @@ public class App {
             for (int i = 0; i < headers.length; i++) {
                 if (headers[i].equals("Total")) {
                     totalIndex = i;
+                    break;
                 }
             }
 
@@ -135,7 +180,7 @@ public class App {
             file.close();
             return sum;
         } catch (Exception e) {
-            throw new BigNetException("Failed to process CSV with path: " + p.toString(), e);
+            throw new BigNetException("Failed to collect sum of CSV with path: " + p.toString(), e);
 
         }
     }
