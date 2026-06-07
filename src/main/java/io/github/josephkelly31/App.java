@@ -70,13 +70,7 @@ public class App {
         }
 
         Path p = Path.of(kwargs.get("path"));
-        if (Files.isDirectory(p)) {
-            App.processDirectory(p);
-        } else if (Files.isRegularFile(p)) {
-            App.processFile(p);
-        } else {
-            logger.severe("File path provided corresponds to neither a directory or file.");
-        }
+        App.processPath(p);
 
         App.printFarewell();
     }
@@ -87,9 +81,19 @@ public class App {
         logger.info("-----------------------------");
     }
 
+    private static void processPath(Path p) {
+        if (Files.isDirectory(p)) {
+            App.processDirectory(p);
+        } else if (Files.isRegularFile(p)) {
+            App.processFile(p);
+        } else {
+            logger.severe("File path provided corresponds to neither a directory or file.");
+        }
+    }
+
     private static final void processDirectory(Path p) {
         try (Stream<Path> entries = Files.list(p)) {
-            entries.forEach(App::processFile);
+            entries.forEach(App::processPath);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -97,8 +101,6 @@ public class App {
 
     private static final void processFile(Path p) {
         logger.fine("Processing total of: " + p.toString());
-
-        // Check if directory or single file
 
         try {
             String dateRange = dateRange(p);
